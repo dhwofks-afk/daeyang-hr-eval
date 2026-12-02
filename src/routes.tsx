@@ -36,7 +36,7 @@ import ReportsHome from "@/pages/reports/ReportsHome"
 import Suggestions from "@/pages/suggestions/Suggestions"
 import Satisfaction from "@/pages/satisfaction/Satisfaction"
 import Data from "@/pages/data/Data"
-import InterviewAx from "@/pages/interview-ax/InterviewAx"
+import InterviewAx from "@/pages/InterviewAx
 
 // 페이지 주소 목록. 페이지를 추가할 때 이 목록에 한 줄을 추가한다.
 // 사이드바 메뉴도 이 목록을 읽어서 그린다. 메뉴 순서 = 이 목록의 줄 순서.
