@@ -9,6 +9,7 @@ import {
   Gauge,
   LayoutDashboard,
   MessageSquareText,
+  Sparkles,
   UsersRound,
 } from "lucide-react"
 import { type IconType } from "@/layout/types"
@@ -35,6 +36,7 @@ import ReportsHome from "@/pages/reports/ReportsHome"
 import Suggestions from "@/pages/suggestions/Suggestions"
 import Satisfaction from "@/pages/satisfaction/Satisfaction"
 import Data from "@/pages/data/Data"
+import InterviewAx from "@/pages/interview-ax/InterviewAx"
 
 // 페이지 주소 목록. 페이지를 추가할 때 이 목록에 한 줄을 추가한다.
 // 사이드바 메뉴도 이 목록을 읽어서 그린다. 메뉴 순서 = 이 목록의 줄 순서.
@@ -91,6 +93,7 @@ export const routes: AppRoute[] = [
   { path: "/admin/reports", access: "admin", menu: "리포트", menuIcon: FileBarChart, title: "리포트", render: () => <ReportsHome /> },
   { path: "/admin/reports/personal", access: "admin", menu: "리포트", menuIcon: FileBarChart, hideInSidebar: true, title: "개인 리포트", render: () => <Reports /> },
   { path: "/admin/reports/all", access: "admin", menu: "리포트", menuIcon: FileBarChart, hideInSidebar: true, title: "전체 리포트", render: () => <ReportsAll /> },
+  { path: "/admin/interview-ax", access: "admin", menu: "면담AX", menuIcon: Sparkles, title: "면담AX", render: () => <InterviewAx /> },
   { path: "/admin/suggestions", access: "admin", menu: "직원 의견", menuIcon: MessageSquareText, subMenu: "건의함", title: "건의함", render: () => <Suggestions /> },
   { path: "/admin/satisfaction", access: "admin", menu: "직원 의견", menuIcon: MessageSquareText, subMenu: "만족도", title: "만족도", render: () => <Satisfaction /> },
   { path: "/admin/data", access: "admin", menu: "데이터 관리", menuIcon: Database, title: "데이터 관리", render: () => <Data /> },
