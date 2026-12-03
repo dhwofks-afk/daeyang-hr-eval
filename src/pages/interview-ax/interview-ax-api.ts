@@ -212,7 +212,8 @@ export async function loadInterviewAxCandidates(): Promise<{
     "맡은 생산·품질 업무를 성실히 수행했고 동료들의 요청에도 적극 협조했습니다.",
   ]
 
-  const members = fakePeople.filter((p) => p.status === "active" && p.role === "member")
+  // 가짜 데이터(Person)에는 status가 없다 — 모두 재직자로 본다
+  const members = fakePeople.filter((p) => p.role === "member")
   const candidates: CandidateEvalPayload[] = members.map((person, idx) => {
     const ops = fakeOpinionsOf(person.employeeNo, person.role)
     const evaluatorComments = ops.map((o) => o.opinion).join(" ")
@@ -252,6 +253,53 @@ export async function loadInterviewAxCandidates(): Promise<{
   }
 }
 
+// AI 응답이 오래 걸릴 수 있어 2분까지 기다린다
+const N8N_TIMEOUT_MS = 120_000
+
+// n8n Webhook에 JSON POST — 연결 실패·시간 초과·HTTP 에러를 알아보기 쉬운 문구로 바꾼다
+async function postToN8n(webhookUrl: string, payload: unknown, failLabel: string) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), N8N_TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    })
+  } catch {
+    if (controller.signal.aborted) {
+      throw new Error(`${failLabel}: AI 분석 서버 응답이 ${N8N_TIMEOUT_MS / 1000}초 안에 오지 않았습니다.`)
+    }
+    throw new Error(`${failLabel}: AI 분석 서버에 연결하지 못했습니다. (n8n 워크플로우 게시·CORS 설정 확인)`)
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!res.ok) {
+    let detail = ""
+    try {
+      const text = await res.text()
+      try {
+        const json = JSON.parse(text)
+        detail = String(json?.message ?? "")
+      } catch {
+        detail = ""
+      }
+    } catch {
+      detail = ""
+    }
+    throw new Error(`${failLabel} (HTTP ${res.status})${detail ? `: ${detail}` : ""}`)
+  }
+
+  try {
+    return await res.json()
+  } catch {
+    throw new Error(`${failLabel}: 응답이 JSON 형식이 아닙니다.`)
+  }
+}
+
 // n8n Webhook 호출 — 줄기 A: 평가 분석 및 맞춤 면담 질문 생성
 export async function requestEvaluationAnalysis(
   candidate: CandidateEvalPayload,
@@ -280,16 +328,7 @@ export async function requestEvaluationAnalysis(
         : "",
   }
 
-  const res = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
-
-  if (!res.ok) {
-    throw new Error(`n8n 요청 실패 (HTTP ${res.status})`)
-  }
-  const data = await res.json()
+  const data = await postToN8n(webhookUrl, payload, "n8n 요청 실패")
   if (!data || !data.result) {
     throw new Error("n8n 응답 형식이 올바르지 않습니다.")
   }
@@ -326,16 +365,7 @@ export async function requestInterviewSummary(
     previous_analysis: params.previousAnalysis ?? null,
   }
 
-  const res = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
-
-  if (!res.ok) {
-    throw new Error(`n8n 면담 요약 요청 실패 (HTTP ${res.status})`)
-  }
-  const data = await res.json()
+  const data = await postToN8n(webhookUrl, payload, "n8n 면담 요약 요청 실패")
   if (!data || !data.report) {
     throw new Error("n8n 면담 요약 응답 형식이 올바르지 않습니다.")
   }
