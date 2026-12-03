@@ -571,6 +571,10 @@ export default function InterviewAx() {
                   {!analysis ? (
                     <div className="ax-empty-box">
                       <p>아직 AI 평가 분석이 실행되지 않았습니다.</p>
+                      <p className="ax-muted">
+                        위의 <strong>[AI 평가 분석 실행]</strong> 버튼을 누르면 자기평가·타인평가 서술과 점수를 바탕으로
+                        요약, 반려 후보 여부, 맞춤 면담 질문을 자동으로 만듭니다.
+                      </p>
                     </div>
                   ) : (
                     <>
