@@ -1,5 +1,5 @@
 // 면담AX — 평가 분석(반려 후보·키워드·자기/타인 비교·추천 질문) + 면담 후 요약 리포트 통합 관리 화면
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react"
 import {
   AlertTriangle,
   ArrowUp,
@@ -31,6 +31,11 @@ type FilterKey = "전체" | InterviewStage
 type DetailTab = "before" | "after"
 
 const FILTERS: FilterKey[] = ["전체", "미분석", "검토필요", "면담 전", "면담 완료"]
+
+// 면담 기록으로 올릴 수 있는 파일 (업로드 버튼·드래그 앤 드롭 공통)
+const UPLOAD_ACCEPT = ".xlsx,.xls,.csv,.txt,.md"
+const isAcceptedUpload = (fileName: string) =>
+  UPLOAD_ACCEPT.split(",").some((ext) => fileName.toLowerCase().endsWith(ext))
 
 // 화면에 보이는 이름. 내부 상태값(api의 InterviewStage)은 그대로 두고 표시만 바꾼다.
 const FILTER_LABELS: Record<FilterKey, string> = {
@@ -71,6 +76,7 @@ export default function InterviewAx() {
 
   const [interviewDate, setInterviewDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [notesDraft, setNotesDraft] = useState("")
+  const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const listRef = useRef<HTMLElement | null>(null)
   const detailRef = useRef<HTMLElement | null>(null)
@@ -274,6 +280,20 @@ export default function InterviewAx() {
     } catch (err) {
       setActionError(`파일 읽기 오류: ${err instanceof Error ? err.message : String(err)}`)
     }
+  }
+
+  // 입력칸에 파일을 끌어다 놓으면 업로드 버튼과 같은 handleFileUpload로 읽는다 (첫 번째 파일만)
+  const handleDropFile = (e: DragEvent<HTMLTextAreaElement>) => {
+    setDragOver(false)
+    const file = e.dataTransfer.files?.[0]
+    if (!file) return
+    e.preventDefault()
+    if (!isAcceptedUpload(file.name)) {
+      setActionNotice(null)
+      setActionError("엑셀이나 텍스트 파일만 올릴 수 있어요.")
+      return
+    }
+    void handleFileUpload(file)
   }
 
   // 면담 후 요약 리포트 생성
@@ -778,28 +798,7 @@ export default function InterviewAx() {
               {activeTab === "after" && (
                 <div className="ax-tab-body">
                   <div className="ax-card">
-                    <div className="ax-card-head">
-                      <h3>면담 기록 입력 또는 파일 업로드</h3>
-                      <div className="ax-upload-row">
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept=".xlsx,.xls,.csv,.txt,.md"
-                          style={{ display: "none" }}
-                          onChange={(e) => {
-                            void handleFileUpload(e.target.files?.[0] ?? null)
-                            e.target.value = ""
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="ax-btn ax-btn--secondary"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          <Upload size={18} /> 엑셀 / 텍스트 업로드
-                        </button>
-                      </div>
-                    </div>
+                    <h3>면담 기록 입력</h3>
 
                     <div className="ax-form-row">
                       <label>
@@ -813,17 +812,48 @@ export default function InterviewAx() {
                     </div>
 
                     <textarea
-                      className="ax-textarea"
+                      className={`ax-textarea ${dragOver ? "ax-textarea--drag" : ""}`}
                       rows={7}
-                      placeholder="면담 중 나눈 주요 내용, 합의된 강점/개선 과제, 직원이 요청한 지원 사항 등을 입력하거나 위 버튼으로 엑셀(.xlsx)/텍스트 파일을 업로드하세요."
+                      aria-label="면담 기록"
+                      placeholder="면담에서 나눈 주요 내용, 합의한 강점·개선 과제, 요청한 지원 사항을 적어주세요."
                       value={notesDraft}
                       onChange={(e) => setNotesDraft(e.target.value)}
+                      onDragOver={(e) => {
+                        if (!e.dataTransfer.types.includes("Files")) return
+                        e.preventDefault()
+                        e.dataTransfer.dropEffect = "copy"
+                        setDragOver(true)
+                      }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={handleDropFile}
                     />
 
+                    <div className="ax-upload-row">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept={UPLOAD_ACCEPT}
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          void handleFileUpload(e.target.files?.[0] ?? null)
+                          e.target.value = ""
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="ax-btn ax-btn--secondary"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Upload size={18} /> 파일 업로드 (엑셀, 텍스트)
+                      </button>
+                    </div>
+
                     <div className="ax-form-actions">
-                      <span className="ax-muted">
-                        <FileSpreadsheet size={17} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-                        생성된 요약 리포트는 구글 시트 <strong>면담결과</strong> 탭에도 자동 저장됩니다.
+                      <span className="ax-muted ax-save-hint">
+                        <FileSpreadsheet size={17} aria-hidden="true" />
+                        <span>
+                          생성된 요약 리포트는 구글 시트 <strong>면담결과</strong> 탭에도 자동 저장됩니다.
+                        </span>
                       </span>
                       <button
                         type="button"

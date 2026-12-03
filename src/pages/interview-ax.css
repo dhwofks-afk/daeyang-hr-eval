@@ -648,15 +648,50 @@
   font-size: 16px;
   line-height: 1.6;
   resize: vertical;
+  word-break: keep-all;
+}
+
+/* 파일을 끌고 있는 동안: 놓을 수 있다는 표시 */
+.ax-textarea--drag {
+  border-style: dashed;
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 1px var(--brand-blue);
+  background: rgba(var(--brand-blue-rgb), 0.05);
+}
+
+/* 입력칸 바로 아래 왼쪽: 파일 업로드 버튼 */
+.ax-upload-row {
+  display: flex;
+  margin-top: 10px;
+}
+
+/* 자동 저장 안내: 아이콘을 글자 첫 줄 가운데에 맞춘다 (좁으면 글자만 줄바꿈) */
+.ax-save-hint {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  word-break: keep-all;
+}
+
+.ax-save-hint svg {
+  flex-shrink: 0;
+  /* 글자 줄 높이(16px × 1.6 = 25.6px) 가운데: (25.6 - 17) / 2 */
+  margin-top: 4.3px;
+}
+
+/* 생성 버튼은 PC에서 안내와 같은 줄에 고정 */
+.ax-form-actions .ax-btn {
+  flex-shrink: 0;
 }
 
 .ax-form-actions {
-  margin-top: 12px;
+  margin-top: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 .ax-report-summary {
@@ -679,6 +714,10 @@
 }
 
 @media (max-width: 960px) {
+  /* 좁은 화면: 생성 버튼은 안내 아래 줄로 */
+  .ax-form-actions {
+    flex-wrap: wrap;
+  }
   /* 숫자 카드 3+2: 6칸 격자에서 위 3개는 2칸씩, 아래 2개는 3칸씩 */
   .ax-kpi-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
