@@ -576,34 +576,34 @@ export default function InterviewAx() {
                           위의 <strong>[AI 평가 분석 실행]</strong> 버튼을 누르면 자기평가·타인평가 서술과 점수를 바탕으로
                           요약, 반려 후보 여부, 맞춤 면담 질문을 자동으로 만듭니다.
                         </p>
-                      </div>
 
-                      {/* 결과 예시 미리보기 (흐리게, 조작 불가) */}
-                      <div className="ax-sample">
-                        <span className="ax-sample-label">결과 예시</span>
-                        <div className="ax-sample-body" aria-hidden="true">
-                          <div className="ax-card">
-                            <h3>점수 요약</h3>
-                            <p className="ax-score-line">
-                              <strong>전반적으로 기대 수준이며, 업무성과 항목이 상대적으로 높습니다.</strong>
-                            </p>
-                            <p className="ax-muted">미입력 항목: 없음</p>
-                          </div>
-                          <div className="ax-review-banner">
-                            <div className="ax-review-banner-title">
-                              <AlertTriangle size={18} />
-                              <strong>검토 필요 (반려·보완 후보)</strong>
+                        {/* 결과 예시 미리보기 (연하게, 조작 불가) */}
+                        <div className="ax-sample">
+                          <h3 className="ax-sample-title">분석하면 이렇게 나와요 (예시)</h3>
+                          <div className="ax-sample-body" aria-hidden="true">
+                            <div className="ax-card">
+                              <h3>점수 요약</h3>
+                              <p className="ax-score-line">
+                                <strong>전반적으로 기대 수준이며, 업무성과 항목이 상대적으로 높습니다.</strong>
+                              </p>
+                              <p className="ax-muted">미입력 항목: 없음</p>
                             </div>
-                            <ul>
-                              <li>점수는 높지만 서술 근거가 짧아 보완이 필요합니다.</li>
-                            </ul>
-                          </div>
-                          <div className="ax-card ax-card--highlight">
-                            <h3>추천 면담 질문</h3>
-                            <ul className="ax-ul">
-                              <li>이번 기간에 가장 성과가 좋았던 업무는 무엇이었나요?</li>
-                              <li>업무를 하면서 지원이 더 필요했던 부분이 있었나요?</li>
-                            </ul>
+                            <div className="ax-review-banner">
+                              <div className="ax-review-banner-title">
+                                <AlertTriangle size={18} />
+                                <strong>검토 필요 (반려·보완 후보)</strong>
+                              </div>
+                              <ul>
+                                <li>점수는 높지만 서술 근거가 짧아 보완이 필요합니다.</li>
+                              </ul>
+                            </div>
+                            <div className="ax-card ax-card--highlight">
+                              <h3>추천 면담 질문</h3>
+                              <ul className="ax-ul">
+                                <li>이번 기간에 가장 성과가 좋았던 업무는 무엇이었나요?</li>
+                                <li>업무를 하면서 지원이 더 필요했던 부분이 있었나요?</li>
+                              </ul>
+                            </div>
                           </div>
                         </div>
                       </div>
