@@ -1,8 +1,9 @@
-/* 면담AX 전용 스타일 (기존 앱 디자인 토큰과 통일) */
+/* 면담AX 전용 스타일. 글자 크기·버튼·배지는 응답 현황(progress.css)과 맞춘다.
+   머리 영역은 index.css 공통(.detail-heading 등)을 그대로 쓴다. */
 .ax-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .ax-loading {
@@ -11,6 +12,7 @@
   justify-content: center;
   min-height: 280px;
   color: var(--muted);
+  font-size: 17px;
 }
 
 .ax-spin {
@@ -31,53 +33,30 @@
   flex-wrap: wrap;
 }
 
-.ax-title-row {
+/* 설명 아래 회차·모드 칩 (공통 .detail-status 사용) */
+.ax-chip-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
   flex-wrap: wrap;
-}
-
-.ax-title-row h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--brand-navy);
-}
-
-.ax-cycle-chip,
-.ax-mode-chip {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .ax-cycle-chip {
-  background: rgba(var(--brand-blue-rgb), 0.1);
   color: var(--brand-blue);
-}
-
-.ax-mode-chip {
-  background: var(--border);
-  color: var(--text);
-}
-
-.ax-subtitle {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--muted);
+  background: rgba(var(--brand-blue-rgb), 0.1);
 }
 
 .ax-btn {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: 9px 14px;
-  font-size: 13px;
-  font-weight: 600;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, opacity 0.15s;
 }
@@ -116,9 +95,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 16px;
   background: var(--card);
   border: 1px solid var(--border);
   cursor: pointer;
@@ -126,19 +105,39 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.ax-kpi-card:hover {
+  border-color: rgba(var(--brand-blue-rgb), 0.4);
+}
+
 .ax-kpi-card--active {
+  background: rgba(var(--brand-blue-rgb), 0.08);
   border-color: var(--brand-blue);
-  box-shadow: 0 0 0 2px rgba(var(--brand-blue-rgb), 0.15);
+  box-shadow: 0 0 0 2px rgba(var(--brand-blue-rgb), 0.2);
 }
 
 .ax-kpi-label {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 17px;
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ax-kpi-card--active .ax-kpi-label,
+.ax-kpi-card--active .ax-kpi-value {
+  color: var(--brand-blue);
+}
+
+.ax-kpi-check {
+  flex-shrink: 0;
 }
 
 .ax-kpi-value {
-  font-size: 20px;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-weight: 800;
   color: var(--text);
 }
@@ -146,10 +145,10 @@
 .ax-alert {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  font-size: 13px;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -165,8 +164,8 @@
 
 .ax-layout {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
@@ -174,7 +173,7 @@
 .ax-detail-panel {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: var(--shadow);
 }
 
@@ -190,9 +189,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--muted);
 }
 
@@ -200,7 +200,7 @@
   border: none;
   outline: none;
   width: 100%;
-  font-size: 13px;
+  font-size: 16px;
   background: transparent;
 }
 
@@ -216,7 +216,8 @@
   padding: 36px 16px;
   text-align: center;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .ax-person-item {
@@ -249,12 +250,13 @@
 }
 
 .ax-person-main strong {
-  font-size: 14px;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--text);
 }
 
 .ax-person-meta {
-  font-size: 12px;
+  font-size: 16px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -265,9 +267,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -288,7 +290,7 @@
 }
 
 .ax-badge--pending {
-  background: var(--page);
+  background: rgba(var(--text-rgb), 0.08);
   color: var(--pending-text);
 }
 
@@ -298,10 +300,10 @@
 }
 
 .ax-detail-panel {
-  padding: 20px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .ax-detail-head {
@@ -321,25 +323,11 @@
 
 .ax-detail-title h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 800;
 }
 
 .ax-detail-sub {
-  font-size: 13px;
+  font-size: 16px;
   color: var(--muted);
-}
-
-.ax-webhook-hint {
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.ax-webhook-hint code {
-  background: var(--page);
-  padding: 2px 6px;
-  border-radius: 4px;
 }
 
 .ax-tabs {
@@ -349,18 +337,71 @@
   padding-bottom: 10px;
 }
 
+.ax-tab-desc {
+  margin: 10px 0 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+/* 목록으로 버튼: 모바일에서만 보임 */
+.ax-back-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--brand-blue);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 분석 전 결과 예시 (흐리게, 조작 불가) */
+.ax-sample {
+  position: relative;
+}
+
+.ax-sample-label {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-navy);
+  color: var(--white);
+}
+
+.ax-sample-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 0.5;
+  filter: blur(1.5px);
+  pointer-events: none;
+  user-select: none;
+}
+
 .ax-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9px;
   border: 1px solid transparent;
   background: transparent;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--muted);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .ax-tab--active {
@@ -384,6 +425,14 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  word-break: keep-all;
+}
+
+.ax-empty-box > p:first-child {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .ax-review-banner {
@@ -391,7 +440,8 @@
   color: var(--warning-text);
   border: 1px solid rgba(114, 92, 34, 0.25);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 14px 18px;
+  font-size: 17px;
 }
 
 .ax-review-banner-title {
@@ -404,7 +454,8 @@
 .ax-review-banner ul {
   margin: 0;
   padding-left: 20px;
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 .ax-card {
@@ -416,14 +467,14 @@
 
 .ax-card h3 {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--brand-navy);
 }
 
 .ax-card h4 {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text);
 }
@@ -462,17 +513,18 @@
 
 .ax-score-line {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .ax-muted {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.6;
   margin: 0;
 }
 
 .ax-sim-badge {
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
@@ -488,8 +540,8 @@
 
 .ax-ul {
   margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
+  padding-left: 20px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
@@ -499,7 +551,7 @@
 
 .ax-keywords {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 10px;
 }
 
@@ -507,7 +559,7 @@
   border-radius: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .ax-kw-chip--pos {
@@ -532,7 +584,7 @@
 }
 
 .ax-kw-top strong {
-  font-size: 13px;
+  font-size: 17px;
 }
 
 .ax-kw-ev {
@@ -553,8 +605,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
   cursor: pointer;
 }
 
@@ -575,15 +627,16 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .ax-form-row input[type="date"] {
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 16px;
 }
 
 .ax-textarea {
@@ -592,7 +645,7 @@
   border-radius: 10px;
   padding: 12px;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.6;
   resize: vertical;
 }
@@ -610,8 +663,8 @@
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 12px 14px;
-  font-size: 14px;
+  padding: 14px 16px;
+  font-size: 17px;
   line-height: 1.65;
   margin-bottom: 14px;
 }
@@ -620,17 +673,44 @@
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 16px;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 @media (max-width: 960px) {
+  /* 숫자 카드 3+2: 6칸 격자에서 위 3개는 2칸씩, 아래 2개는 3칸씩 */
   .ax-kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ax-kpi-card {
+    grid-column: span 2;
+    padding: 12px 14px;
+  }
+  .ax-kpi-card:nth-child(n + 4) {
+    grid-column: span 3;
   }
   .ax-layout {
     grid-template-columns: 1fr;
+  }
+  /* 목록 안쪽 스크롤 없이 페이지 스크롤 하나로 */
+  .ax-list-panel {
+    max-height: none;
+  }
+  .ax-list {
+    overflow-y: visible;
+  }
+  /* 자동 스크롤 시 상단바(82px)에 가리지 않게 */
+  .ax-list-panel,
+  .ax-detail-panel {
+    scroll-margin-top: 96px;
+  }
+  .ax-detail-panel {
+    padding: 16px;
+  }
+  .ax-back-btn {
+    display: inline-flex;
   }
   .ax-two-col {
     grid-template-columns: 1fr;
