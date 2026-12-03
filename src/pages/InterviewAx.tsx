@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertTriangle,
+  ArrowUp,
+  Check,
   CheckCircle2,
   FileSpreadsheet,
   FileText,
@@ -13,7 +15,6 @@ import {
   Upload,
 } from "lucide-react"
 import {
-  DEFAULT_N8N_WEBHOOK_URL,
   loadInterviewAxCandidates,
   loadStoredRecords,
   parseInterviewFileToText,
@@ -29,7 +30,16 @@ import "./interview-ax.css"
 type FilterKey = "전체" | InterviewStage
 type DetailTab = "before" | "after"
 
-const FILTERS: FilterKey[] = ["전체", "검토필요", "면담 전", "면담 완료", "미분석"]
+const FILTERS: FilterKey[] = ["전체", "미분석", "검토필요", "면담 전", "면담 완료"]
+
+// 화면에 보이는 이름. 내부 상태값(api의 InterviewStage)은 그대로 두고 표시만 바꾼다.
+const FILTER_LABELS: Record<FilterKey, string> = {
+  전체: "전체",
+  미분석: "분석 전",
+  검토필요: "검토 필요",
+  "면담 전": "면담 전",
+  "면담 완료": "면담 완료",
+}
 
 const stageBadgeClass = (stage: InterviewStage) => {
   if (stage === "면담 완료") return "ax-badge ax-badge--done"
@@ -53,6 +63,7 @@ export default function InterviewAx() {
   const [activeTab, setActiveTab] = useState<DetailTab>("before")
 
   const [analyzingNo, setAnalyzingNo] = useState<string | null>(null)
+  const [analyzeFailedNo, setAnalyzeFailedNo] = useState<string | null>(null)
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null)
   const [summarizing, setSummarizing] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -61,6 +72,37 @@ export default function InterviewAx() {
   const [interviewDate, setInterviewDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [notesDraft, setNotesDraft] = useState("")
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const listRef = useRef<HTMLElement | null>(null)
+  const detailRef = useRef<HTMLElement | null>(null)
+  const scrollToDetailRef = useRef(false)
+
+  // 모바일(960px 이하) 여부: 직원 선택 시 상세로 자동 스크롤할지 판단
+  const isNarrow = () => window.matchMedia("(max-width: 960px)").matches
+
+  const handleSelectPerson = (employeeNo: string) => {
+    if (!isNarrow()) {
+      setSelectedNo(employeeNo)
+      return
+    }
+    if (employeeNo === selectedNo) {
+      // 이미 선택된 직원을 다시 누른 경우: 바로 스크롤
+      detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      return
+    }
+    scrollToDetailRef.current = true
+    setSelectedNo(employeeNo)
+  }
+
+  const scrollToList = () => {
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
+  // 직원을 눌렀을 때만(처음 자동 선택 제외) 상세 영역으로 스크롤
+  useEffect(() => {
+    if (!scrollToDetailRef.current) return
+    scrollToDetailRef.current = false
+    detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [selectedNo])
 
   useEffect(() => {
     let active = true
@@ -148,6 +190,7 @@ export default function InterviewAx() {
   const handleAnalyzeOne = async (candidate: CandidateEvalPayload) => {
     setActionError(null)
     setActionNotice(null)
+    setAnalyzeFailedNo(null)
     setAnalyzingNo(candidate.employeeNo)
     try {
       const res = await requestEvaluationAnalysis(candidate)
@@ -160,7 +203,9 @@ export default function InterviewAx() {
       }))
       setActionNotice(`${candidate.name} (${candidate.employeeNo}) 분석 완료 → '${res.saved_sheet}' 시트 저장됨`)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err))
+      // 화면에는 쉬운 안내만, 오류 원문은 콘솔에 남긴다
+      console.error("AI 평가 분석 실패", err)
+      setAnalyzeFailedNo(candidate.employeeNo)
     } finally {
       setAnalyzingNo(null)
     }
@@ -170,7 +215,7 @@ export default function InterviewAx() {
   const handleAnalyzeAllUnprocessed = async () => {
     const targets = candidates.filter((c) => stageOf(c.employeeNo) === "미분석")
     if (targets.length === 0) {
-      setActionNotice("미분석 대상자가 없습니다.")
+      setActionNotice("분석 전 대상자가 없습니다.")
       return
     }
     setActionError(null)
@@ -295,17 +340,21 @@ export default function InterviewAx() {
     <div className="ax-page">
       {/* 상단 요약 바 */}
       <header className="ax-header">
-        <div>
-          <div className="ax-title-row">
-            <h1>면담AX</h1>
-            <span className="ax-cycle-chip">{cycleName}</span>
-            <span className="ax-mode-chip">
-              {sourceMode === "server" ? "Supabase 실데이터 연동" : "역할 미리보기 모드"}
-            </span>
+        <div className="detail-heading">
+          <div className="detail-heading-icon">
+            <Sparkles size={30} strokeWidth={1.8} />
           </div>
-          <p className="ax-subtitle">
-            팀원 평가 자동 분석(반려 후보·키워드·자기/타인 비교·맞춤 질문)부터 면담 후 요약 리포트까지 한 화면에서 관리합니다.
-          </p>
+          <div>
+            <div className="detail-area">관리자 영역</div>
+            <div className="detail-title" role="heading" aria-level={1}>
+              면담AX
+            </div>
+            <p>팀원 평가 자동 분석부터 면담 후 요약 리포트까지 한 화면에서 관리합니다.</p>
+            <div className="ax-chip-row">
+              <span className="detail-status ax-cycle-chip">{cycleName}</span>
+              {sourceMode === "fake" && <span className="detail-status pending">역할 미리보기 모드</span>}
+            </div>
+          </div>
         </div>
 
         <div className="ax-header-actions">
@@ -323,7 +372,7 @@ export default function InterviewAx() {
             ) : (
               <>
                 <Sparkles size={16} />
-                미분석 전체 AI 분석 ({counts["미분석"]}명)
+                전체 AI 분석 ({counts["미분석"]}명)
               </>
             )}
           </button>
@@ -336,10 +385,14 @@ export default function InterviewAx() {
           <button
             key={key}
             type="button"
+            aria-pressed={filter === key}
             className={`ax-kpi-card ${filter === key ? "ax-kpi-card--active" : ""}`}
             onClick={() => setFilter(key)}
           >
-            <span className="ax-kpi-label">{key}</span>
+            <span className="ax-kpi-label">
+              {FILTER_LABELS[key]}
+              {filter === key && <Check className="ax-kpi-check" size={17} aria-hidden="true" />}
+            </span>
             <strong className="ax-kpi-value">{counts[key]}명</strong>
           </button>
         ))}
@@ -347,13 +400,13 @@ export default function InterviewAx() {
 
       {actionError && (
         <div className="ax-alert ax-alert--danger">
-          <AlertTriangle size={16} />
+          <AlertTriangle size={19} />
           <span>{actionError}</span>
         </div>
       )}
       {actionNotice && (
         <div className="ax-alert ax-alert--success">
-          <CheckCircle2 size={16} />
+          <CheckCircle2 size={19} />
           <span>{actionNotice}</span>
         </div>
       )}
@@ -361,9 +414,9 @@ export default function InterviewAx() {
       {/* 메인 2단 레이아웃 */}
       <div className="ax-layout">
         {/* 좌측: 대상자 목록 */}
-        <aside className="ax-list-panel">
+        <aside className="ax-list-panel" ref={listRef}>
           <div className="ax-search-box">
-            <Search size={16} />
+            <Search size={19} />
             <input
               type="text"
               placeholder="이름, 사번, 부서 검색"
@@ -385,7 +438,7 @@ export default function InterviewAx() {
                     key={c.employeeNo}
                     type="button"
                     className={`ax-person-item ${isSelected ? "ax-person-item--active" : ""}`}
-                    onClick={() => setSelectedNo(c.employeeNo)}
+                    onClick={() => handleSelectPerson(c.employeeNo)}
                   >
                     <div className="ax-person-main">
                       <strong>{c.name}</strong>
@@ -396,10 +449,10 @@ export default function InterviewAx() {
                     <div className="ax-person-right">
                       {isBusy ? (
                         <span className="ax-badge ax-badge--busy">
-                          <Loader2 className="ax-spin" size={12} /> 분석 중
+                          <Loader2 className="ax-spin" size={16} /> 분석 중
                         </span>
                       ) : (
-                        <span className={stageBadgeClass(st)}>{st}</span>
+                        <span className={stageBadgeClass(st)}>{FILTER_LABELS[st]}</span>
                       )}
                     </div>
                   </button>
@@ -410,25 +463,27 @@ export default function InterviewAx() {
         </aside>
 
         {/* 우측: 상세 워크스페이스 */}
-        <main className="ax-detail-panel">
+        <main className="ax-detail-panel" ref={detailRef}>
           {!selectedCandidate ? (
             <div className="ax-empty-detail">좌측에서 면담 대상자를 선택해 주세요.</div>
           ) : (
             <>
+              {/* 모바일 전용: 목록으로 돌아가기 */}
+              <button type="button" className="ax-back-btn" onClick={scrollToList}>
+                <ArrowUp size={16} /> 목록으로
+              </button>
+
               {/* 직원 헤더 */}
               <div className="ax-detail-head">
                 <div>
                   <div className="ax-detail-title">
-                    <h2>{selectedCandidate.name}</h2>
+                    <h2 className="detail-content-title">{selectedCandidate.name}</h2>
                     <span className="ax-detail-sub">
                       {selectedCandidate.department} · {selectedCandidate.position} · 사번 {selectedCandidate.employeeNo}
                     </span>
                     <span className={stageBadgeClass(stageOf(selectedCandidate.employeeNo))}>
-                      {stageOf(selectedCandidate.employeeNo)}
+                      {FILTER_LABELS[stageOf(selectedCandidate.employeeNo)]}
                     </span>
-                  </div>
-                  <div className="ax-webhook-hint">
-                    연동 Webhook: <code>{DEFAULT_N8N_WEBHOOK_URL}</code>
                   </div>
                 </div>
 
@@ -440,59 +495,99 @@ export default function InterviewAx() {
                 >
                   {analyzingNo === selectedCandidate.employeeNo ? (
                     <>
-                      <Loader2 className="ax-spin" size={15} /> 분석 중...
+                      <Loader2 className="ax-spin" size={18} /> 분석 중...
                     </>
                   ) : analysis ? (
                     <>
-                      <RefreshCw size={15} /> AI 재분석
+                      <RefreshCw size={18} /> AI 재분석
                     </>
                   ) : (
                     <>
-                      <Play size={15} /> AI 평가 분석 실행
+                      <Play size={18} /> AI 평가 분석 실행
                     </>
                   )}
                 </button>
               </div>
 
+              {analyzeFailedNo === selectedCandidate.employeeNo && (
+                <div className="ax-alert ax-alert--danger" role="alert">
+                  <AlertTriangle size={19} />
+                  <span>분석에 실패했어요. 잠시 후 다시 시도해주세요.</span>
+                </div>
+              )}
+
               {/* 탭 전환 */}
-              <div className="ax-tabs">
-                <button
-                  type="button"
-                  className={`ax-tab ${activeTab === "before" ? "ax-tab--active" : ""}`}
-                  onClick={() => setActiveTab("before")}
-                >
-                  <Sparkles size={15} />
-                  면담 전·중 (분석 요약 · 추천 질문)
-                </button>
-                <button
-                  type="button"
-                  className={`ax-tab ${activeTab === "after" ? "ax-tab--active" : ""}`}
-                  onClick={() => setActiveTab("after")}
-                >
-                  <FileText size={15} />
-                  면담 후 (기록 업로드 · 요약 리포트)
-                </button>
+              <div>
+                <div className="ax-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === "before"}
+                    className={`ax-tab ${activeTab === "before" ? "ax-tab--active" : ""}`}
+                    onClick={() => setActiveTab("before")}
+                  >
+                    <Sparkles size={18} />
+                    면담 전·중
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === "after"}
+                    className={`ax-tab ${activeTab === "after" ? "ax-tab--active" : ""}`}
+                    onClick={() => setActiveTab("after")}
+                  >
+                    <FileText size={18} />
+                    면담 후
+                  </button>
+                </div>
+                <p className="ax-tab-desc">
+                  {activeTab === "before" ? "분석 요약 · 추천 질문" : "기록 업로드 · 요약 리포트"}
+                </p>
               </div>
 
               {/* 탭 1: 면담 전·중 */}
               {activeTab === "before" && (
                 <div className="ax-tab-body">
                   {!analysis ? (
-                    <div className="ax-empty-box">
-                      <p>아직 AI 평가 분석이 실행되지 않았습니다.</p>
-                      <p className="ax-muted">
-                        상단의 <strong>[AI 평가 분석 실행]</strong> 버튼을 누르면 자기평가·타인평가 서술과 점수를 n8n으로 전송해
-                        요약, 반려 후보 여부, 맞춤 면담 질문을 자동 생성합니다.
-                      </p>
-                      <button
-                        type="button"
-                        className="ax-btn ax-btn--primary"
-                        disabled={analyzingNo !== null}
-                        onClick={() => handleAnalyzeOne(selectedCandidate)}
-                      >
-                        <Sparkles size={16} /> 지금 AI 평가 분석 실행
-                      </button>
-                    </div>
+                    <>
+                      <div className="ax-empty-box">
+                        <p>아직 AI 평가 분석이 실행되지 않았습니다.</p>
+                        <p className="ax-muted">
+                          위의 <strong>[AI 평가 분석 실행]</strong> 버튼을 누르면 자기평가·타인평가 서술과 점수를 바탕으로
+                          요약, 반려 후보 여부, 맞춤 면담 질문을 자동으로 만듭니다.
+                        </p>
+                      </div>
+
+                      {/* 결과 예시 미리보기 (흐리게, 조작 불가) */}
+                      <div className="ax-sample">
+                        <span className="ax-sample-label">결과 예시</span>
+                        <div className="ax-sample-body" aria-hidden="true">
+                          <div className="ax-card">
+                            <h3>점수 요약</h3>
+                            <p className="ax-score-line">
+                              <strong>전반적으로 기대 수준이며, 업무성과 항목이 상대적으로 높습니다.</strong>
+                            </p>
+                            <p className="ax-muted">미입력 항목: 없음</p>
+                          </div>
+                          <div className="ax-review-banner">
+                            <div className="ax-review-banner-title">
+                              <AlertTriangle size={18} />
+                              <strong>검토 필요 (반려·보완 후보)</strong>
+                            </div>
+                            <ul>
+                              <li>점수는 높지만 서술 근거가 짧아 보완이 필요합니다.</li>
+                            </ul>
+                          </div>
+                          <div className="ax-card ax-card--highlight">
+                            <h3>추천 면담 질문</h3>
+                            <ul className="ax-ul">
+                              <li>이번 기간에 가장 성과가 좋았던 업무는 무엇이었나요?</li>
+                              <li>업무를 하면서 지원이 더 필요했던 부분이 있었나요?</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </>
                   ) : (
                     <>
                       {/* 반려 후보(검토필요) 경고 배너 */}
@@ -500,7 +595,7 @@ export default function InterviewAx() {
                         <div className="ax-review-banner">
                           <div className="ax-review-banner-title">
                             <AlertTriangle size={18} />
-                            <strong>검토필요 (반려·보완 후보) — 관리자 확인 필요</strong>
+                            <strong>검토 필요 (반려·보완 후보) — 관리자 확인 필요</strong>
                           </div>
                           <ul>
                             {analysis.human_review_required.map((reason, i) => (
@@ -701,7 +796,7 @@ export default function InterviewAx() {
                           className="ax-btn ax-btn--secondary"
                           onClick={() => fileInputRef.current?.click()}
                         >
-                          <Upload size={15} /> 엑셀 / 텍스트 업로드
+                          <Upload size={18} /> 엑셀 / 텍스트 업로드
                         </button>
                       </div>
                     </div>
@@ -727,7 +822,7 @@ export default function InterviewAx() {
 
                     <div className="ax-form-actions">
                       <span className="ax-muted">
-                        <FileSpreadsheet size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+                        <FileSpreadsheet size={17} style={{ verticalAlign: "-2px", marginRight: 4 }} />
                         생성된 요약 리포트는 구글 시트 <strong>면담결과</strong> 탭에도 자동 저장됩니다.
                       </span>
                       <button
