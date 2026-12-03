@@ -360,33 +360,6 @@
   cursor: pointer;
 }
 
-/* 분석 전 결과 예시 (연하게, 조작 불가) */
-/* 점선 상자 안, 안내 문구 아래: 상자 폭을 채우고 왼쪽 정렬 */
-.ax-sample {
-  align-self: stretch;
-  margin-top: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  text-align: left;
-}
-
-.ax-sample-title {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.ax-sample-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  /* 선명하게 읽히되 실제 결과보다 연하게: 예시임을 구분 */
-  opacity: 0.7;
-  pointer-events: none;
-  user-select: none;
-}
-
 .ax-tab {
   display: inline-flex;
   align-items: center;
@@ -415,8 +388,16 @@
   gap: 14px;
 }
 
+/* 분석 전 안내 상자: 안내 문구 한 줄, 위아래 여백을 넉넉히.
+   PC에서 상세 카드가 목록 높이(최소 480px)만큼 늘어나면 남은 높이를 채우고 문구는 가운데 */
+.ax-tab-body:has(> .ax-empty-box) {
+  flex: 1 1 auto;
+}
+
 .ax-empty-box {
-  padding: 28px 20px 20px;
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 48px 24px;
   text-align: center;
   border: 1px dashed rgba(var(--text-rgb), 0.24);
   border-radius: 12px;
