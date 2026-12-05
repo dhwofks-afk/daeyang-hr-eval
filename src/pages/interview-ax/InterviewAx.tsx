@@ -679,6 +679,58 @@ export default function InterviewAx() {
                         )}
                       </div>
 
+                      {/* 인사이트별 관련 문항 점수 (서술형은 점수화하지 않고, 관련 객관식 평균만 대조) */}
+                      <div className="ax-card">
+                        <h3>인사이트별 관련 문항 점수</h3>
+                        <p className="ax-muted">
+                          서술형은 점수를 매기지 않습니다. 서술형에서 나온 내용을 관련 객관식 문항의 평균(팀장·임원, 5점 만점)과
+                          비교합니다.
+                        </p>
+                        {(analysis.insight_scores ?? []).length === 0 ? (
+                          <p className="ax-muted">추출된 인사이트가 없습니다.</p>
+                        ) : (
+                          <div className="ax-insights">
+                            {(analysis.insight_scores ?? []).map((ins, i) => (
+                              <div key={i} className="ax-insight">
+                                <div className="ax-insight-head">
+                                  <strong>{ins.insight}</strong>
+                                  <span className="ax-insight-meta">{ins.polarity}</span>
+                                  <span
+                                    className={`ax-insight-badge ax-insight-badge--${
+                                      ins.alignment === "일치"
+                                        ? "ok"
+                                        : ins.alignment === "불일치"
+                                          ? "bad"
+                                          : ins.alignment === "애매"
+                                            ? "warn"
+                                            : "neu"
+                                    }`}
+                                  >
+                                    {ins.alignment}
+                                  </span>
+                                  <span className="ax-insight-avg">
+                                    관련 평균 {ins.related_avg === null ? "없음" : `${ins.related_avg} / 5`}
+                                  </span>
+                                </div>
+                                {ins.evidence && <div className="ax-kw-ev">근거: {ins.evidence}</div>}
+                                {ins.related_questions.length > 0 && (
+                                  <ul className="ax-insight-qs">
+                                    {ins.related_questions.map((q) => (
+                                      <li key={q.id}>
+                                        <span>
+                                          [{q.factor}] {q.content}
+                                        </span>
+                                        <strong>{q.avg === null ? "응답 없음" : q.avg}</strong>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
                       {/* 강점 / 개선 영역 */}
                       <div className="ax-two-col">
                         <div className="ax-card">
