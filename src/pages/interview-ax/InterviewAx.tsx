@@ -22,6 +22,7 @@ import {
   requestInterviewSummary,
   saveStoredRecords,
   type CandidateEvalPayload,
+  type EvalAnalysisResult,
   type EmployeeAxRecord,
   type InterviewStage,
 } from "./interview-ax-api"
@@ -51,6 +52,23 @@ const stageBadgeClass = (stage: InterviewStage) => {
   if (stage === "면담 전") return "ax-badge ax-badge--ready"
   if (stage === "검토필요") return "ax-badge ax-badge--warn"
   return "ax-badge ax-badge--pending"
+}
+
+// 인사이트 대조 결과 표시 이름. 예전에 저장된 "애매"도 "보류"로 보인다.
+const alignmentLabel = (alignment: string) => (alignment === "애매" ? "보류" : alignment)
+
+// 점수 요약 카드용 숫자: 받은 점수·만점·5점 평균·구분별 점수 (예전 결과는 구분별 점수 없음)
+const round1 = (n: number) => Math.round(n * 10) / 10
+function toScoreView(summary: EvalAnalysisResult["score_summary"] | undefined) {
+  if (!summary || summary.provided_score === null || !summary.maximum_score_of_provided_items) return null
+  const score = Number(summary.provided_score)
+  const max = Number(summary.maximum_score_of_provided_items)
+  const fields = Object.entries(summary.field_scores ?? {}).map(([name, f]) => ({
+    name,
+    score: round1(Number(f.score)),
+    max: Number(f.max),
+  }))
+  return { score: round1(score), max, avg: round1((score / max) * 5), fields }
 }
 
 export default function InterviewAx() {
@@ -355,6 +373,7 @@ export default function InterviewAx() {
   const analysis = selectedRecord?.analysis
   const report = selectedRecord?.interviewReport
   const cmp = analysis?.self_vs_peer_comparison
+  const scoreView = toScoreView(analysis?.score_summary)
 
   return (
     <div className="ax-page">
@@ -593,17 +612,39 @@ export default function InterviewAx() {
                         </div>
                       )}
 
-                      {/* 점수 요약 */}
+                      {/* 점수 요약 — 팀장·임원이 준 객관식 점수 (최종 점수 아님) */}
                       <div className="ax-card">
-                        <h3>점수 요약</h3>
-                        <p className="ax-score-line">
-                          <strong>{analysis.score_summary.score_interpretation}</strong>
-                        </p>
+                        <h3>팀장·임원 평가 점수 (객관식)</h3>
+                        {scoreView ? (
+                          <>
+                            <p className="ax-score-total">
+                              <strong>{scoreView.score}</strong> / {scoreView.max}점
+                              <span className="ax-score-avg">평균 {scoreView.avg.toFixed(1)} / 5</span>
+                            </p>
+                            {scoreView.fields.length > 0 && (
+                              <ul className="ax-score-fields">
+                                {scoreView.fields.map((f) => (
+                                  <li key={f.name}>
+                                    <span className="ax-score-field-name">{f.name}</span>
+                                    <span className="ax-score-field-num">
+                                      {f.score} / {f.max}
+                                    </span>
+                                    <span className="ax-score-bar" aria-hidden="true">
+                                      <span style={{ width: `${f.max > 0 ? Math.min(100, (f.score / f.max) * 100) : 0}%` }} />
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </>
+                        ) : (
+                          <p className="ax-muted">객관식 점수가 없습니다.</p>
+                        )}
                         <p className="ax-muted">
-                          미입력 항목:{" "}
+                          팀장·임원 평균 · 업무성과(서술형)는 점수에 넣지 않음
                           {analysis.score_summary.missing_items.length > 0
-                            ? analysis.score_summary.missing_items.join(", ")
-                            : "없음"}
+                            ? ` · 응답 없는 문항 ${analysis.score_summary.missing_items.length}개`
+                            : ""}
                           {selectedRecord?.savedSheet ? ` · 저장 시트: ${selectedRecord.savedSheet}` : ""}
                         </p>
                       </div>
@@ -672,7 +713,7 @@ export default function InterviewAx() {
                                     {kw.category} · {kw.polarity} · 신뢰도 {kw.confidence}
                                   </span>
                                 </div>
-                                <div className="ax-kw-ev">근거: {kw.evidence}</div>
+                                <div className="ax-kw-ev">“{kw.evidence}”</div>
                               </div>
                             ))}
                           </div>
@@ -701,18 +742,18 @@ export default function InterviewAx() {
                                         ? "ok"
                                         : ins.alignment === "불일치"
                                           ? "bad"
-                                          : ins.alignment === "애매"
+                                          : alignmentLabel(ins.alignment) === "보류"
                                             ? "warn"
                                             : "neu"
                                     }`}
                                   >
-                                    {ins.alignment}
+                                    {alignmentLabel(ins.alignment)}
                                   </span>
                                   <span className="ax-insight-avg">
                                     관련 평균 {ins.related_avg === null ? "없음" : `${ins.related_avg} / 5`}
                                   </span>
                                 </div>
-                                {ins.evidence && <div className="ax-kw-ev">근거: {ins.evidence}</div>}
+                                {ins.evidence && <div className="ax-kw-ev">“{ins.evidence}”</div>}
                                 {ins.related_questions.length > 0 && (
                                   <ul className="ax-insight-qs">
                                     {ins.related_questions.map((q) => (
@@ -800,15 +841,6 @@ export default function InterviewAx() {
                         )}
                       </div>
 
-                      {/* 분석 한계 */}
-                      <div className="ax-card ax-card--muted">
-                        <h3>분석 한계 및 HR 원칙</h3>
-                        <ul className="ax-ul">
-                          {analysis.limitations.map((l, i) => (
-                            <li key={i}>{l}</li>
-                          ))}
-                        </ul>
-                      </div>
                     </>
                   )}
                 </div>
