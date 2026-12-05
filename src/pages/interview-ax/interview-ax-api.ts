@@ -1,6 +1,7 @@
 // 면담AX — n8n Webhook 연동, Supabase/미리보기 데이터 수집, 엑셀 파싱, 로컬 상태 저장
 import * as XLSX from "xlsx"
 import { people as fakePeople, type Person } from "@/data/people"
+import { questions as fakeQuestions } from "@/data/evaluations"
 import { fakeOpinionsOf } from "@/pages/reports/report-fake-opinions"
 import {
   isAdminSession,
@@ -25,6 +26,16 @@ export type KeywordItem = {
   confidence: "높음" | "중간" | "낮음" | string
 }
 
+// v6.1 서술형 인사이트 + 관련 객관식 문항 평균 (평균·일치 여부는 n8n 코드가 계산)
+export type InsightScore = {
+  insight: string
+  polarity: "강점" | "개선점" | "중립" | string
+  evidence: string
+  related_questions: { id: string; field: string; factor: string; content: string; avg: number | null }[]
+  related_avg: number | null
+  alignment: "일치" | "불일치" | "애매" | "참고" | "관련 문항 없음" | string
+}
+
 export type EvalAnalysisResult = {
   employee_id: string
   evaluation_type: string
@@ -36,6 +47,7 @@ export type EvalAnalysisResult = {
     maximum_score_of_provided_items: number | null
     provided_item_count: number
     missing_items: string[]
+    field_scores?: Record<string, { score: number; max: number }>
     score_interpretation: string
   }
   self_vs_peer_comparison?: {
@@ -45,6 +57,7 @@ export type EvalAnalysisResult = {
     note?: string
   }
   keyword_analysis: KeywordItem[]
+  insight_scores?: InsightScore[]
   strengths: string[]
   improvement_areas: string[]
   conflicting_evidence: string[]
@@ -84,10 +97,20 @@ export type CandidateEvalPayload = {
   role: Person["role"]
   evaluationPeriod: string
   evaluatorId: string
-  scores: Record<string, number>
-  scoreScale: "weighted" | "5point"
+  questions: ObjectiveQuestionScore[]
   selfComments: string
   evaluatorComments: string
+}
+
+// 팀원 평가표 객관식 문항별 평균 (팀장·임원 평가만, 1~5). 응답이 없으면 avg null, count 0
+export type ObjectiveQuestionScore = {
+  id: string
+  field: string
+  factor: string
+  points: number
+  content: string
+  avg: number | null
+  count: number
 }
 
 const STORAGE_KEY = "daeyang_interview_ax_records_v1"
@@ -123,6 +146,22 @@ export async function loadInterviewAxCandidates(): Promise<{
     const cycle: AdminCycle | null = await loadCurrentCycle()
     if (cycle) {
       const scoreData: ScoreData = await loadScoreData(cycle)
+      // 팀원 평가표 객관식 문항 (문항 문장 포함)
+      const { data: questionRows } = await supabase
+        .from("questions")
+        .select("id, field, factor, factor_points, content, sort_order")
+        .eq("cycle_id", cycle.id)
+        .eq("question_set", "member")
+        .eq("type", "choice")
+        .order("sort_order")
+      const memberChoice = (questionRows ?? []) as {
+        id: number
+        field: string
+        factor: string
+        factor_points: number
+        content: string
+      }[]
+
       // 서술형 답안(essay)도 함께 조회
       const { data: essayRows } = await supabase
         .from("answers")
@@ -140,31 +179,35 @@ export async function loadInterviewAxCandidates(): Promise<{
         essayByCase.set(cid, list)
       }
 
-      const questionById = new Map(scoreData.answerData.questions.map((q) => [q.id, q]))
       const members = scoreData.people.filter((p) => p.status === "active" && p.role === "member")
 
       const candidates: CandidateEvalPayload[] = members.map((person) => {
         const personCases = scoreData.answerData.cases.filter((c) => c.targetNo === person.employeeNo)
         const selfCase = personCases.find((c) => c.stage === "self")
         const peerCases = personCases.filter((c) => c.stage !== "self")
-
-        // 객관식 항목별 점수 평균 (5점 척도)
-        const factorBuckets = new Map<string, number[]>()
-        for (const c of peerCases) {
-          const ans = scoreData.answerData.answers.filter((a) => a.caseId === c.id)
-          for (const a of ans) {
-            const q = questionById.get(a.questionId)
-            if (!q || q.type !== "choice" || a.score === null) continue
-            const arr = factorBuckets.get(q.factor) ?? []
-            arr.push(a.score)
-            factorBuckets.set(q.factor, arr)
+        // 점수는 팀장·임원 평가만 평균 낸다 (자기평가 점수 제외)
+        const scoreCaseIds = new Set(
+          personCases.filter((c) => c.stage === "leader" || c.stage === "executive").map((c) => c.id),
+        )
+        const scoreBuckets = new Map<number, number[]>()
+        for (const a of scoreData.answerData.answers) {
+          if (!scoreCaseIds.has(a.caseId) || a.score === null) continue
+          const arr = scoreBuckets.get(a.questionId) ?? []
+          arr.push(a.score)
+          scoreBuckets.set(a.questionId, arr)
+        }
+        const questions: ObjectiveQuestionScore[] = memberChoice.map((q) => {
+          const vals = scoreBuckets.get(q.id) ?? []
+          return {
+            id: String(q.id),
+            field: q.field,
+            factor: q.factor,
+            points: Number(q.factor_points),
+            content: q.content,
+            avg: vals.length > 0 ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 10) / 10 : null,
+            count: vals.length,
           }
-        }
-        const scores: Record<string, number> = {}
-        for (const [factor, vals] of factorBuckets.entries()) {
-          const avg = vals.reduce((s, v) => s + v, 0) / vals.length
-          scores[factor] = Math.round(avg * 10) / 10
-        }
+        })
 
         const selfParts: string[] = []
         if (selfCase) {
@@ -189,8 +232,7 @@ export async function loadInterviewAxCandidates(): Promise<{
           role: person.role,
           evaluationPeriod: cycle.name,
           evaluatorId: peerCases[0]?.evaluatorNo ?? "EVAL-ADMIN",
-          scores,
-          scoreScale: "5point",
+          questions,
           selfComments: selfParts.join("\n").trim(),
           evaluatorComments: peerParts.join("\n").trim(),
         }
@@ -214,6 +256,7 @@ export async function loadInterviewAxCandidates(): Promise<{
 
   // 가짜 데이터(Person)에는 status가 없다 — 모두 재직자로 본다
   const members = fakePeople.filter((p) => p.role === "member")
+  const demoChoice = fakeQuestions.filter((q) => q.questionSet === "member" && q.type === "choice")
   const candidates: CandidateEvalPayload[] = members.map((person, idx) => {
     const ops = fakeOpinionsOf(person.employeeNo, person.role)
     const evaluatorComments = ops.map((o) => o.opinion).join(" ")
@@ -226,20 +269,16 @@ export async function loadInterviewAxCandidates(): Promise<{
       role: person.role,
       evaluationPeriod: "2026 상반기 (미리보기)",
       evaluatorId: "EVAL-DEMO-01",
-      scores: {
-        "고객 만족": 6,
-        "업무의 양과 질": 7,
-        "업무 난이도": 4,
-        "업무관리": 6,
-        "직무능력": 4,
-        "소통능력": 4,
-        "판단능력": 4,
-        "기타": 4,
-        "근무태도": 17,
-        "보안·규정 준수": 9,
-        "조직문화": 14,
-      },
-      scoreScale: "weighted",
+      // 미리보기용 가짜 평균 (3~5점, 사람마다 조금씩 다르게)
+      questions: demoChoice.map((q) => ({
+        id: String(q.id),
+        field: q.field,
+        factor: q.factor,
+        points: q.factorPoints,
+        content: q.content,
+        avg: 3 + ((idx + q.id) % 3),
+        count: 2,
+      })),
       selfComments,
       evaluatorComments,
     }
@@ -318,14 +357,10 @@ export async function requestEvaluationAnalysis(
     evaluation_type: "팀원 평가",
     evaluation_period: candidate.evaluationPeriod,
     evaluator_id: candidate.evaluatorId,
-    score_scale: candidate.scoreScale === "5point" ? "5point" : "weighted",
-    scores: candidate.scores,
+    questions: candidate.questions,
     self_comments: candidate.selfComments,
     evaluator_comments: candidate.evaluatorComments,
-    comments:
-      candidate.selfComments || candidate.evaluatorComments
-        ? ""
-        : "",
+    comments: "",
   }
 
   const data = await postToN8n(webhookUrl, payload, "n8n 요청 실패")

@@ -572,6 +572,81 @@
   line-height: 1.4;
 }
 
+/* 인사이트별 관련 문항 점수 */
+.ax-insights {
+  display: grid;
+  gap: 10px;
+}
+
+.ax-insight {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+
+.ax-insight-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ax-insight-meta,
+.ax-insight-avg {
+  color: var(--muted);
+}
+
+.ax-insight-avg {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.ax-insight-badge {
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ax-insight-badge--ok {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.ax-insight-badge--bad {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.ax-insight-badge--warn {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.ax-insight-badge--neu {
+  background: rgba(var(--text-rgb), 0.08);
+  color: var(--pending-text);
+}
+
+.ax-insight-qs {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.ax-insight-qs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-top: 1px dashed var(--border);
+  line-height: 1.4;
+}
+
 .ax-question-list {
   list-style: none;
   margin: 0;
