@@ -482,19 +482,64 @@
   background: #f8fbfe;
 }
 
-.ax-card--muted {
-  background: var(--page);
-}
-
 .ax-card--report {
   border-color: rgba(53, 108, 66, 0.3);
   background: #f9fcf9;
 }
 
-.ax-score-line {
-  margin: 0 0 4px;
+/* 팀장·임원 평가 점수 카드 */
+.ax-score-total {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: var(--text);
+}
+
+.ax-score-total strong {
+  font-size: 32px;
+  color: var(--brand-blue);
+}
+
+.ax-score-avg {
+  margin-left: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ax-score-fields {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ax-score-fields li {
+  display: grid;
+  grid-template-columns: 140px 70px 1fr;
+  align-items: center;
+  gap: 10px;
   font-size: 16px;
 }
+
+.ax-score-field-num {
+  text-align: right;
+  font-weight: 700;
+}
+
+.ax-score-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(var(--brand-blue-rgb), 0.12);
+  overflow: hidden;
+}
+
+.ax-score-bar span {
+  display: block;
+  height: 100%;
+  background: var(--brand-blue);
+}
+
 
 .ax-muted {
   color: var(--muted);

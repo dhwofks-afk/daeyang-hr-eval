@@ -6,7 +6,7 @@
 ## 파일
 | 파일 | 내용 |
 |---|---|
-| `interview-ax-v6.json` | 워크플로우 내보내기 (대양롤랜트 면담AX 통합 워크플로우 v6.1, 게시 버전 27083df5) |
+| `interview-ax-v6.json` | 워크플로우 내보내기 (대양롤랜트 면담AX 통합 워크플로우 v6.1, 게시 버전 3f45e2d7) |
 | `tests/test-cases.json` | 테스트 케이스 23개 (D1~D9, T1~T11, C1~C3). 평가 입력 JSON(v6.1 `evaluation_input`, 예전 형식 `evaluation_input_v60`), 면담 입력 JSON, 예상 결과 |
 | `tests/interview-ax-results-2026-12-05.xlsx` | 테스트 결과 시트 (컬럼_안내, 분석결과, 검토필요, 면담결과, 테스트 케이스) |
 | `tests/interview-log-results.json` | 면담 요약 테스트 D4~C3 (20건) 응답 원문 |
